@@ -117,7 +117,7 @@ int main_pong ()
 
                 char c;
                 // Essaie de mapper vers un caractère
-                c = var.key.conf.actuel_position[0][sc];
+                c = var.key.config.current_layout[0][sc];
                 if (c == 'w' || c == 'W') {}
                 if (c == 's' || c == 'S') {}
             }

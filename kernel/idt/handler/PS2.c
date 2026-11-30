@@ -1,6 +1,6 @@
 #include "../../data/global_value.h"
 #include "../../function/function.h"
-#include "./PS2.h"
+#include "./handler.h"
 
 void ps2_send(uint8_t value)
 {
@@ -24,6 +24,7 @@ uint8_t ps2_read(void)
 
 void read_keyboard_set1(void)
 {
+	if (var.cursor.print) {var.cursor.print = 0;}
 	int ac = 0;
 	int SHIFT = 0;
 	uint8_t scancode = var.scancode;
@@ -52,6 +53,25 @@ void read_keyboard_set1(void)
 			} else if (scancode == var.key.MAJ_R.SCC_release) {
 				var.key.MAJ_R.value = 0;
 			}
+
+			// Shift Right
+			if (scancode == var.key.DELET.SCC_press) {
+				var.key.DELET.value = 1;
+			} else if (scancode == var.key.DELET.SCC_release) {
+				var.key.DELET.value = 0;
+			}
+
+			// Caps lock
+			if (scancode == var.key.CAPS_LOCK.SCC_press && var.key.CAPS_LOCK.value == 0) {
+				var.key.CAPS_LOCK.value = 1;
+			} else if (scancode == var.key.CAPS_LOCK.SCC_press && var.key.CAPS_LOCK.value == 1) {
+				var.key.CAPS_LOCK.value = 0;
+			} else if (scancode == var.key.CAPS_LOCK.SCC_release && var.key.CAPS_LOCK.value == 0) {
+				var.key.CAPS_LOCK.value = 0;
+			} else if (scancode == var.key.CAPS_LOCK.SCC_release && var.key.CAPS_LOCK.value == 1) {
+				var.key.CAPS_LOCK.value = 1;
+			}
+
 			var.ethendu.value = 0;
 		}
 
@@ -78,60 +98,6 @@ void read_keyboard_set1(void)
 				var.key.FLECHE_B.value = 0;
 			}
 			var.ethendu.value = 0;
-		}
-
-		// Thirt step: action var special keys
-		if (var.key.ENTER.value == 1)
-		{
-			my.print.basic("\n");
-			var.key.ENTER.value = 0;
-			ac = 1;
-		}
-
-		if (var.key.FLECHE_L.value == 1)
-		{
-			var.cursor.position -= 2;
-			var.key.FLECHE_L.value = 0;
-			ac = 1;
-		}
-
-		if (var.key.FLECHE_R.value == 1)
-		{
-			var.cursor.position += 2;
-			var.key.FLECHE_R.value = 0;
-			ac = 1;
-		}
-
-		if (var.key.FLECHE_T.value == 1)
-		{
-			// var.screen.cursor_position -= 2;
-			var.cursor.position = 0;
-			var.key.FLECHE_T.value = 0;
-			ac = 1;
-		}
-
-		if (var.key.FLECHE_B.value == 1)
-		{
-			var.cursor.position += 2;
-			var.key.FLECHE_B.value = 0;
-			ac = 1;
-		}
-
-		if (var.key.MAJ_L.value || var.key.MAJ_R.value) {
-			SHIFT = 1;
-		} else if (!var.key.MAJ_L.value && !var.key.MAJ_R.value) {
-			SHIFT = 0;
-		}
-
-		// Last step: Print a char
-		if (scancode < 0x80 && !ac)
-		{
-			unsigned char ascii = var.key.conf.actuel_position[SHIFT][scancode];
-	
-			if (ascii != 0)
-			{
-				my.print.basic("%c", ascii);
-			}
 		}
 	}
 	var.scancode = scancode;
@@ -192,7 +158,7 @@ void read_keyboard_set2(void)
 
     // Impression des caractères normaux (Set 2 possède sa propre table de conversion)
     if (!released && !ac && scancode < 0x80) {
-        unsigned char ascii = var.key.conf.actuel_position[SHIFT][scancode]; // Attention: nécessite une table adaptée au Set 2
+        unsigned char ascii = var.key.config.current_layout[SHIFT][scancode]; // Attention: nécessite une table adaptée au Set 2
         if (ascii != 0) {
             my.print.basic("%c", ascii);
         }
@@ -235,7 +201,7 @@ void read_keyboard_set3(void)
 
     // Impression du caractère (nécessite une table de correspondance pour le Set 3)
     if (!released && !ac && scancode < 0x80) {
-        unsigned char ascii = var.key.conf.actuel_position[SHIFT][scancode]; // Adapter la table au Set 3
+        unsigned char ascii = var.key.config.current_layout[SHIFT][scancode]; // Adapter la table au Set 3
         if (ascii != 0) {
             my.print.basic("%c", ascii);
         }
@@ -250,7 +216,7 @@ void read_keyboard_set3(void)
 
 void read_keyboard(void)
 {
-	switch(var.key.conf.set)
+	switch(var.key.config.set)
 	{
 		case 1: read_keyboard_set1(); break;
 		case 2: read_keyboard_set2(); break;

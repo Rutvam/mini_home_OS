@@ -3,27 +3,90 @@
 #include "../function.h"
 #include "../../data/global_value.h"
 
+/* Vertical Scrolling */
+void scroll(void)
+{}
+
 void screen_analyze(void)
 {
-	var.cursor.y = (var.cursor.position / var.screen.VBWidth) * var.screen.caracter_height;
-	var.cursor.x = (var.cursor.position % var.screen.VBWidth) * var.screen.caracter_width;
-	if (!var.screen.VB) {return;}
-
-	int j = 0;
-	for (var.cursor.position = 0; var.cursor.position < var.screen.VBSize; var.cursor.position += 2)
+	int clone_cursor_position = var.cursor.position;
+	int clone_cursor_y = var.cursor.y;
+	int clone_cursor_x = var.cursor.x;
+	int chars_per_line = var.screen.VBWidth;
+	// 1. CURSEUR VB : Voyage dans le Virtual Buffer
+	for (clone_cursor_position = 0; clone_cursor_position < var.screen.VBSize; clone_cursor_position++)
 	{
-		for (int y = 0; y < var.screen.caracter_height; y++)
+		// Données du caractère courant dans VB
+		uint8_t char_code = var.screen.VB.character[clone_cursor_position];
+		uint32_t fg_color = var.screen.VB.fg_color[clone_cursor_position];
+		uint32_t bg_color = var.screen.VB.bg_color[clone_cursor_position];
+		uint8_t bold      = var.screen.VB.bold[clone_cursor_position];
+		uint8_t italic    = var.screen.VB.italic[clone_cursor_position];
+		uint8_t underline = var.screen.VB.underline[clone_cursor_position];
+		uint8_t line      = var.screen.VB.line[clone_cursor_position];
+		// Calcul de la position de départ (coin haut-gauche) du caractère dans le Framebuffer
+		int char_index = clone_cursor_position;
+		int start_fb_x = (char_index % chars_per_line) * var.screen.caracter_width;
+		int start_fb_y = (char_index / chars_per_line) * var.screen.caracter_height;
+		// 2. CURSEUR POLICE (y, x) : Voyage dans la matrice du glyphe
+		for (int font_y = 0; font_y < var.screen.caracter_height; font_y++)
 		{
-			for (int x = 0; x < var.screen.caracter_width; x++)
+			for (int font_x = 0; font_x < var.screen.caracter_width; font_x++)
 			{
-				if (var.screen.police[ var.screen.VB[ var.cursor.position ]-1 ][y][x])
-				{
-					int temp = j * 8;
-					var.screen.pixel_position = temp + (y * var.screen.FBPitch + x);
-					var.screen.FB[ var.screen.pixel_position ] = var.screen.VB[ var.cursor.position+1 ];
+				// 3. CURSEUR FB (x, y) : Voyage dans la mémoire vidéo écran
+				clone_cursor_x = start_fb_x + font_x;
+				clone_cursor_y = start_fb_y + font_y;
+				int fb_index = clone_cursor_y * var.screen.FBWidth + clone_cursor_x;
+				// Détermination de la couleur cible
+				uint32_t target_color = var.screen.police[char_code][font_y][font_x] ? fg_color : bg_color;
+				// Écriture sélective dans le FB
+				if (var.screen.FB[fb_index] != target_color) {
+				    var.screen.FB[fb_index] = target_color;
 				}
 			}
 		}
-		j++;
+
+		if (bold)
+		{
+			for (int font_y = 0; font_y < var.screen.caracter_height; font_y++)
+			{
+				for (int font_x = 0; font_x < var.screen.caracter_width; font_x++)
+				{
+					size_t fb_index = (size_t)clone_cursor_y * (var.screen.FBPitch / sizeof(uint32_t)) + clone_cursor_x;
+					if (var.screen.FB[fb_index+1] == fg_color)
+					{
+						var.screen.FB[fb_index] = fg_color;
+					}
+				}
+			}
+		}
+
+		if (underline)
+		{
+			int font_y = 9;
+			for (int n = 0; (n+1)*var.screen.caracter_width >= var.screen.FBHeight; n++)
+			{
+				for (int font_x = 0; font_x < var.screen.caracter_width; font_x++)
+				{
+					var.cursor.y = font_y + var.screen.caracter_height * n;
+					var.cursor.x = var.cursor.position * var.screen.caracter_width + font_x;
+					var.screen.FB[var.cursor.y * var.screen.FBWidth + var.cursor.x] = fg_color;
+				}
+			}
+		}
+
+		if (line)
+		{
+			int font_y = 6;
+			for (int n = 0; (n+1)*var.screen.caracter_width >= var.screen.FBHeight; n++)
+			{
+				for (int font_x = 0; font_x < var.screen.caracter_width; font_x++)
+				{
+					var.cursor.y = font_y + var.screen.caracter_height * n;
+					var.cursor.x = var.cursor.position * var.screen.caracter_width + font_x;
+					var.screen.FB[var.cursor.y * var.screen.FBWidth + var.cursor.x] = fg_color;
+				}
+			}
+		}
 	}
 }

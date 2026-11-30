@@ -1,4 +1,3 @@
-// Debut global_value.h
 #include <stdint.h>
 #include <efi.h>
 #include <efilib.h>
@@ -12,10 +11,11 @@ typedef enum {
 	SCANCODE_SET_3
 } scancode_set_t;
 
-struct KEYBOARD_CONFIG {
+struct KEY_CONFIG {
 	scancode_set_t set;
 	uint8_t translation_enabled;
-	unsigned char actuel_position[3][128];
+	uint8_t selected_layout; // 1 if choose. 0 if not.
+	const unsigned char current_layout[3][128];
 };
 
 struct KNOPF
@@ -39,7 +39,7 @@ struct KEY
 	uint8_t need_ethendu;
 };
 
-struct KEY_POSITION {
+struct KEY_LAYOUT {
 	const unsigned char qwertz_german[3][128];
 	const unsigned char qwertz_german_swiss[3][128];
 	const unsigned char qwertz_french_swiss[3][128];
@@ -47,8 +47,8 @@ struct KEY_POSITION {
 
 struct KEY_VARIABLE
 {
-	struct KEYBOARD_CONFIG conf;
-	struct KEY_POSITION pos;
+	struct KEY_CONFIG config;
+	struct KEY_LAYOUT layout;
 	struct KEY ENTER;
 	struct KEY TAB;
 	struct KEY CAPS_LOCK;
@@ -113,9 +113,21 @@ struct TIME_VALUE
 
 struct CURSOR
 {
+	int print;
 	int position;
 	int y;
 	int x;
+};
+
+struct VIDEO_BUFFER
+{
+	uint16_t *character;
+	uint32_t *fg_color;
+	uint32_t *bg_color;
+	uint8_t  *bold;
+	uint8_t  *italic;
+	uint8_t  *underline;
+	uint8_t  *line;
 };
 
 struct SCREEN_VALUE
@@ -123,7 +135,7 @@ struct SCREEN_VALUE
 	int VBWidth;
 	int VBHeight;
 	int VBSize; // Video Buffer Size
-	uint32_t *VB;
+	struct VIDEO_BUFFER VB;
 	int FBWidth;
 	int FBHeight;
 	int FBSize; // Frame Buffer Size
@@ -134,7 +146,6 @@ struct SCREEN_VALUE
 	uint8_t (*police)[12][8];
 	int pixel_position;
 };
-
 
 struct VARIABLE
 {

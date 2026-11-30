@@ -16,9 +16,11 @@ struct PRINT_FUNCTION
 struct FUNCTION
 {
 	void *(*memcpy)(void *dest, const void *src, size_t num);
+	void *(*malloc)(size_t size);
 	void (*scroll)(void);
 	void (*clear)(void);
 	int (*time)(void);
+	void (*free)(void *ptr);
 };
 
 struct CMP_FUNCTION
@@ -55,6 +57,8 @@ struct SHUTDOWN_FUNCTION
 struct SCREEN_FUNCTION
 {
 	void (*analyse)(void);
+	void (*video_buffer_writer)(int coordination, char caracter, uint32_t font_color, uint32_t background_color, uint32_t bold, uint32_t italic, uint32_t underline, uint32_t strikethrought);
+	void (*convert)(char from[3], char to[3]);
 };
 
 struct INTERRUPT_FUNCTION {
@@ -82,6 +86,7 @@ struct MY_FUNCTION
 	struct INTERRUPT_FUNCTION interrupt;
 	void (*outb)(unsigned short port, unsigned char value);
 	uint8_t (*inb)(uint16_t port);
+	int (*shell)(void);
 };
 
 extern struct MY_FUNCTION my;

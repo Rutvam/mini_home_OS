@@ -7,6 +7,7 @@ LDFLAGS_KERNEL = -n -T
 KERNEL_OBJ = $(BUILD_KERNEL)/main.o\
 	$(BUILD_KERNEL)/math.o\
 	$(BUILD_KERNEL)/memory.o\
+	$(BUILD_KERNEL)/alloc.o\
 	$(BUILD_KERNEL)/police.o\
 	$(BUILD_KERNEL)/random.o\
 	$(BUILD_KERNEL)/function.o\
@@ -78,6 +79,7 @@ KERNEL: ./kernel/main.c \
 	./kernel/function/function.c \
 	./kernel/function/math/math.c \
 	./kernel/function/memory/memory.c \
+	./kernel/function/memory/alloc/alloc.c \
 	./kernel/function/random/random.c \
 	./kernel/function/print_function/print_function.c \
 	./kernel/gdt/GDT.c \
@@ -102,6 +104,7 @@ KERNEL: ./kernel/main.c \
 	gcc $(CFLAGS_KERNEL) ./kernel/function/function.c                      -o $(BUILD_KERNEL)/function.o
 	gcc $(CFLAGS_KERNEL) ./kernel/function/math/math.c                     -o $(BUILD_KERNEL)/math.o
 	gcc $(CFLAGS_KERNEL) ./kernel/function/memory/memory.c                 -o $(BUILD_KERNEL)/memory.o
+	gcc $(CFLAGS_KERNEL) ./kernel/function/memory/alloc/alloc.c            -o $(BUILD_KERNEL)/alloc.o
 	gcc $(CFLAGS_KERNEL) ./kernel/function/random/random.c                 -o $(BUILD_KERNEL)/random.o
 	gcc $(CFLAGS_KERNEL) ./kernel/function/print_function/print_function.c -o $(BUILD_KERNEL)/print_function.o
 	gcc $(CFLAGS_KERNEL) ./kernel/function/graphics/graphics.c             -o $(BUILD_KERNEL)/graphics.o
@@ -145,7 +148,8 @@ QEMU: ranger
 		-m 128M \
 		-drive if=pflash,format=raw,readonly=on,file=$$(dpkg -L ovmf | grep OVMF_CODE | head -n 1) \
 		-d guest_errors,int,cpu_reset \
-		-no-reboot	
+		-no-reboot \
+		-full-screen
 
 QEMU-debug: ranger
 	- cp /usr/share/edk2/x64/OVMF_VARS.4m.fd ./ovmf_vars.fd
