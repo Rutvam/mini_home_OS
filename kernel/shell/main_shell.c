@@ -1,6 +1,6 @@
 #include <stdint.h>
 #include "../data/global_value.h"
-#include "../function/function.h"
+#include "../core/function/function.h"
 
 char memory[300] = {0x00};
 
@@ -14,6 +14,6 @@ void erase_memory(void)
 
 int main_shell ()
 {
-	my.print.basic("MHOS shell");
+	print("MHOS shell");
 	while (1);
 }

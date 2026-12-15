@@ -1,6 +1,6 @@
 #include <stdint.h>
 #include "../data/global_value.h"
-#include "../function/function.h"
+#include "../core/function/function.h"
 
 uint8_t map[25][80] = {0};
 
@@ -77,7 +77,7 @@ int main_pong ()
 	char* video_memory = (char*)0xB8000;
 
 	// 1. On prépare l'affichage
-	my.function.clear();
+	clear();
 
 	// 4. Boucle de repos (Le CPU attend sagement ici)
 	while (1)

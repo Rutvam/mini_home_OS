@@ -5,16 +5,21 @@ CFLAGS_KERNEL = -g3 -m64 -ffreestanding -fno-stack-protector -I/usr/include/efi 
 NASMFLAGS_KERNEL = -f elf64
 LDFLAGS_KERNEL = -n -T
 KERNEL_OBJ = $(BUILD_KERNEL)/main.o\
-	$(BUILD_KERNEL)/math.o\
-	$(BUILD_KERNEL)/memory.o\
-	$(BUILD_KERNEL)/alloc.o\
-	$(BUILD_KERNEL)/police.o\
-	$(BUILD_KERNEL)/random.o\
 	$(BUILD_KERNEL)/function.o\
-	$(BUILD_KERNEL)/graphics.o\
+	$(BUILD_KERNEL)/alloc.o\
+	$(BUILD_KERNEL)/random.o\
+	$(BUILD_KERNEL)/print_function.o\
+	$(BUILD_KERNEL)/police.o\
+	$(BUILD_KERNEL)/math.o\
+	$(BUILD_KERNEL)/memcpy.o\
+	$(BUILD_KERNEL)/memmove.o\
+	$(BUILD_KERNEL)/memset.o\
+	$(BUILD_KERNEL)/strcmp.o\
+	$(BUILD_KERNEL)/scroll.o\
+	$(BUILD_KERNEL)/clear.o\
+	$(BUILD_KERNEL)/screen_analyze.o\
 	$(BUILD_KERNEL)/global_value.o\
 	$(BUILD_KERNEL)/kernel_entry.o \
-	$(BUILD_KERNEL)/print_function.o\
 	$(BUILD_KERNEL)/pong/main_pong.o\
 	$(BUILD_KERNEL)/shell/main_shell.o\
 	$(BUILD_KERNEL)/shutdown/main_shutdown.o\
@@ -76,20 +81,25 @@ ranger: BOOT KERNEL
 
 # Kernel
 KERNEL: ./kernel/main.c \
-	./kernel/function/function.c \
-	./kernel/function/math/math.c \
-	./kernel/function/memory/memory.c \
-	./kernel/function/memory/alloc/alloc.c \
-	./kernel/function/random/random.c \
-	./kernel/function/print_function/print_function.c \
-	./kernel/gdt/GDT.c \
-	./kernel/idt/IDT.c \
-	./kernel/idt/handler/GP_handler.c \
-	./kernel/idt/handler/keyboard_handler.c \
-	./kernel/idt/handler/PS2.c \
+	./kernel/core/gdt/GDT.c \
+	./kernel/core/idt/IDT.c \
+	./kernel/core/idt/handler/GP_handler.c \
+	./kernel/core/idt/handler/keyboard_handler.c \
+	./kernel/core/idt/handler/PS2.c \
+	./kernel/core/function/function.c \
+	./kernel/core/function/math/math.c \
+	./kernel/core/function/logic/strcmp.c \
+	./kernel/core/function/memory/memcpy.c \
+	./kernel/core/function/memory/memmove.c \
+	./kernel/core/function/memory/memset.c \
+	./kernel/core/function/memory/alloc/alloc.c \
+	./kernel/core/function/random/random.c \
+	./kernel/core/function/print_function/print_function.c \
+	./kernel/core/function/graphics/screen_analyze.c \
+	./kernel/core/function/graphics/scroll.c \
+	./kernel/core/function/graphics/clear.c \
 	./kernel/data/global_value.c \
 	./kernel/data/graphics_value/police.c \
-	./kernel/function/graphics/graphics.c \
 	./kernel/pong/main_pong.c \
 	./kernel/shell/main_shell.c \
 	./kernel/shutdown/main_shutdown.c
@@ -100,31 +110,36 @@ KERNEL: ./kernel/main.c \
 	mkdir -p $(BUILD_KERNEL)/gdt
 	mkdir -p $(BUILD_KERNEL)/idt
 
-	gcc $(CFLAGS_KERNEL) ./kernel/main.c                                   -o $(BUILD_KERNEL)/main.o
-	gcc $(CFLAGS_KERNEL) ./kernel/function/function.c                      -o $(BUILD_KERNEL)/function.o
-	gcc $(CFLAGS_KERNEL) ./kernel/function/math/math.c                     -o $(BUILD_KERNEL)/math.o
-	gcc $(CFLAGS_KERNEL) ./kernel/function/memory/memory.c                 -o $(BUILD_KERNEL)/memory.o
-	gcc $(CFLAGS_KERNEL) ./kernel/function/memory/alloc/alloc.c            -o $(BUILD_KERNEL)/alloc.o
-	gcc $(CFLAGS_KERNEL) ./kernel/function/random/random.c                 -o $(BUILD_KERNEL)/random.o
-	gcc $(CFLAGS_KERNEL) ./kernel/function/print_function/print_function.c -o $(BUILD_KERNEL)/print_function.o
-	gcc $(CFLAGS_KERNEL) ./kernel/function/graphics/graphics.c             -o $(BUILD_KERNEL)/graphics.o
+	gcc $(CFLAGS_KERNEL) ./kernel/main.c										-o $(BUILD_KERNEL)/main.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/function.c						-o $(BUILD_KERNEL)/function.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/math/math.c						-o $(BUILD_KERNEL)/math.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/memory/memcpy.c					-o $(BUILD_KERNEL)/memcpy.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/memory/memmove.c				-o $(BUILD_KERNEL)/memmove.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/memory/memset.c					-o $(BUILD_KERNEL)/memset.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/memory/alloc/alloc.c			-o $(BUILD_KERNEL)/alloc.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/random/random.c					-o $(BUILD_KERNEL)/random.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/print_function/print_function.c	-o $(BUILD_KERNEL)/print_function.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/graphics/screen_analyze.c		-o $(BUILD_KERNEL)/screen_analyze.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/graphics/scroll.c				-o $(BUILD_KERNEL)/scroll.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/graphics/clear.c				-o $(BUILD_KERNEL)/clear.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/function/logic/strcmp.c					-o $(BUILD_KERNEL)/strcmp.o
 
-	gcc $(CFLAGS_KERNEL) ./kernel/pong/main_pong.c                         -o $(BUILD_KERNEL)/pong/main_pong.o
-	gcc $(CFLAGS_KERNEL) ./kernel/shell/main_shell.c                       -o $(BUILD_KERNEL)/shell/main_shell.o
-	gcc $(CFLAGS_KERNEL) ./kernel/shutdown/main_shutdown.c                 -o $(BUILD_KERNEL)/shutdown/main_shutdown.o
+	gcc $(CFLAGS_KERNEL) ./kernel/pong/main_pong.c 			-o $(BUILD_KERNEL)/pong/main_pong.o
+	gcc $(CFLAGS_KERNEL) ./kernel/shell/main_shell.c 		-o $(BUILD_KERNEL)/shell/main_shell.o
+	gcc $(CFLAGS_KERNEL) ./kernel/shutdown/main_shutdown.c 	-o $(BUILD_KERNEL)/shutdown/main_shutdown.o
 
 	# Data
-	gcc $(CFLAGS_KERNEL) ./kernel/data/global_value.c                      -o $(BUILD_KERNEL)/global_value.o
-	gcc $(CFLAGS_KERNEL) ./kernel/data/graphics_value/police.c             -o $(BUILD_KERNEL)/police.o
+	gcc $(CFLAGS_KERNEL) ./kernel/data/global_value.c			-o $(BUILD_KERNEL)/global_value.o
+	gcc $(CFLAGS_KERNEL) ./kernel/data/graphics_value/police.c	-o $(BUILD_KERNEL)/police.o
 
 	# GDT
-	gcc $(CFLAGS_KERNEL) ./kernel/gdt/GDT.c                                -o $(BUILD_KERNEL)/gdt/GDT.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/gdt/GDT.c                                -o $(BUILD_KERNEL)/gdt/GDT.o
 
 	# IDT
-	gcc $(CFLAGS_KERNEL) ./kernel/idt/IDT.c                                -o $(BUILD_KERNEL)/idt/IDT.o
-	gcc $(CFLAGS_KERNEL) ./kernel/idt/handler/GP_handler.c                 -o $(BUILD_KERNEL)/idt/GP_handler.o
-	gcc $(CFLAGS_KERNEL) ./kernel/idt/handler/keyboard_handler.c           -o $(BUILD_KERNEL)/idt/keyboard_handler.o
-	gcc $(CFLAGS_KERNEL) ./kernel/idt/handler/PS2.c                        -o $(BUILD_KERNEL)/idt/PS2.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/idt/IDT.c                                -o $(BUILD_KERNEL)/idt/IDT.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/idt/handler/GP_handler.c                 -o $(BUILD_KERNEL)/idt/GP_handler.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/idt/handler/keyboard_handler.c           -o $(BUILD_KERNEL)/idt/keyboard_handler.o
+	gcc $(CFLAGS_KERNEL) ./kernel/core/idt/handler/PS2.c                        -o $(BUILD_KERNEL)/idt/PS2.o
 
 	nasm $(NASMFLAGS_KERNEL) ./kernel/kernel_entry.asm -o $(BUILD_KERNEL)/kernel_entry.o
 	ld $(LDFLAGS_KERNEL) ./kernel/linker.ld -o $(BUILD_KERNEL)/kernel.elf $(KERNEL_OBJ) $(KEYBOARD_DRIVER_OBJ)
@@ -169,7 +184,5 @@ QEMU-debug: ranger
 clean:
 	rm -rf $(BUILD_BOOT)
 	rm -rf $(BUILD_KERNEL)
-	rm -rf $(BUILD_KEYBOARD_DRIVER)
 	mkdir -p $(BUILD_BOOT)
 	mkdir -p $(BUILD_KERNEL)
-	mkdir -p $(BUILD_KEYBOARD_DRIVER)
