@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include <efi.h>
+#include <efiprot.h>
 #include <efilib.h>
 #ifndef GLOBAL_VALUE_H
 #define GLOBAL_VALUE_H
@@ -121,13 +122,13 @@ struct CURSOR
 
 struct VIDEO_BUFFER
 {
-	uint16_t *character;
-	uint32_t *fg_color;
-	uint32_t *bg_color;
-	uint8_t  *bold;
-	uint8_t  *italic;
-	uint8_t  *underline;
-	uint8_t  *line;
+	char 		*character;
+	uint32_t	*fg_color;
+	uint32_t	*bg_color;
+	uint8_t		*bold;
+	uint8_t		*italic;
+	uint8_t		*underline;
+	uint8_t		*line;
 };
 
 struct SCREEN_VALUE
@@ -153,18 +154,17 @@ struct VARIABLE
 	struct ETHENDU ethendu;
 	struct KNOPF_VARIABLE knopf;
 	struct KEY_VARIABLE key;
-	struct {const char *shutdown; const char *exit; const char *clear; const char *clist;} command;
-	struct {char *msg; int value;} status;
 	struct TIME_VALUE time;
 	struct SCREEN_VALUE screen;
 	struct LOADER_PARAMS *params;
+	struct {const char *shutdown; const char *exit; const char *clear; const char *clist;} command;
+	struct {char *msg; int value;} status;
 	uint8_t isQEMU;
 	volatile uint8_t last_scancode;
 	volatile uint8_t scancode;
 };
 
 extern struct VARIABLE var;
-void set_loader_params(struct LOADER_PARAMS *params);
 
 #endif
 // Fin global_value.h

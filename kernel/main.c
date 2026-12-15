@@ -1,77 +1,92 @@
 #include <stdint.h>
-#include "./idt/handler/handler.h"
-#include "./function/function.h"
+#include "./core/idt/handler/handler.h"
+#include "./core/idt/IDT.h"
+#include "./core/gdt/GDT.h"
+#include "./core/function/function.h"
 #include "./data/global_value.h"
+
 #include "./pong/main_pong.h"
-#include "./function/graphics/graphics.h"
 #include "./shutdown/main_shutdown.h"
 
-struct cursor_buffer
-{
-	uint16_t character;
-	uint32_t fg_color;
-	uint32_t bg_color;
-	uint8_t  bold;
-	uint8_t  italic;
-	uint8_t  underline;
-	uint8_t  line;
-};
 
 void print_cursor(void)
 {
-	struct cursor_buffer cb;
-	my.init.time();
+	struct cursor_buffer {
+		char 		*character;
+		uint32_t	*fg_color;
+		uint32_t	*bg_color;
+		uint8_t		*bold;
+		uint8_t		*italic;
+		uint8_t		*underline;
+		uint8_t		*line;
+	} cb = {
+		.character = kmalloc(sizeof(char)),
+		.fg_color = kmalloc(sizeof(uint32_t)),
+		.bg_color = kmalloc(sizeof(uint32_t)),
+		.bold = kmalloc(sizeof(uint8_t)),
+		.italic = kmalloc(sizeof(uint8_t)),
+		.underline = kmalloc(sizeof(uint8_t)),
+		.line = kmalloc(sizeof(uint8_t))
+	};
+	init_time();
 	int actual = var.time.second;
 	switch(var.cursor.print)
 	{
 		case 1:
-			cb.character = var.screen.VB.character[var.cursor.position];
-			cb.fg_color = var.screen.VB.fg_color[var.cursor.position];
-			cb.bg_color = var.screen.VB.bg_color[var.cursor.position];
-			cb.bold = var.screen.VB.bold[var.cursor.position];
-			cb.italic = var.screen.VB.italic[var.cursor.position];
-			cb.underline = var.screen.VB.underline[var.cursor.position];
-			cb.line = var.screen.VB.line[var.cursor.position];
-			my.screen.video_buffer_writer(
+			cb.character[0] = var.screen.VB.character[var.cursor.position];
+			cb.fg_color[0] = var.screen.VB.fg_color[var.cursor.position];
+			cb.bg_color[0] = var.screen.VB.bg_color[var.cursor.position];
+			cb.bold[0] = var.screen.VB.bold[var.cursor.position];
+			cb.italic[0] = var.screen.VB.italic[var.cursor.position];
+			cb.underline[0] = var.screen.VB.underline[var.cursor.position];
+			cb.line[0] = var.screen.VB.line[var.cursor.position];
+			video_buffer_writer(
 				var.cursor.position,
 				'_',
 				0xFF000000,
 				0xFF000000,
-				0,
-				0,
-				1,
-				0
+				0x00,
+				0x00,
+				0x01,
+				0x00
 			);
 			while (var.time.second == actual)
 			{
-				my.function.time();
-				my.init.time();
-			}
+				time();
+				init_time();
+			};
 			var.cursor.print = 0;
 			break;
 		case 0:
-			my.screen.video_buffer_writer(
+			video_buffer_writer(
 				var.cursor.position,
-				cb.character,
-				cb.fg_color,
-				cb.bg_color,
-				cb.bold,
-				cb.italic,
-				cb.underline,
-				cb.line
+				cb.character[0],
+				cb.fg_color[0],
+				cb.bg_color[0],
+				cb.bold[0],
+				cb.italic[0],
+				cb.underline[0],
+				cb.line[0]
 			);
 			while (var.time.second == actual)
 			{
-				my.function.time();
-				my.init.time();
-			}
+				time();
+				init_time();
+			};
 			var.cursor.print = 1;
 			break;
 		default:
 			var.cursor.print = 0;
 			break;
 	}
-}
+	kfree(cb.character);
+	kfree(cb.fg_color);
+	kfree(cb.bg_color);
+	kfree(cb.bold);
+	kfree(cb.italic);
+	kfree(cb.underline);
+	kfree(cb.line);
+};
 
 // Dans kernel.c
 int main(struct LOADER_PARAMS *params)
@@ -79,61 +94,59 @@ int main(struct LOADER_PARAMS *params)
 	int is_qemu = 1;
 	if (params == 0)
 	{
-		my.print.outb("[ X ] Params\r\n");
+		printo("[ X ] Params\r\n");
 		while (1);
 	}
 	var.params = params; // save params
 
-	my.init.function = init_function; // init the init function.
-	my.init.function(is_qemu);
+	init_function(is_qemu);
 	// Warning don't move this next function befor `my.init.function`!!!
-	my.print.outb("[ OK ] Main\r\n");
-	my.print.outb("[ OK ] Params\r\n");
-	my.print.outb("[ OK ] Function initialiation\r\n");
 
-	my.init.GDT();
-	my.print.outb("[ OK ] Create GDT\r\n");
+	init_gdt();
 
-	my.interrupt.pic_remap();
-	my.interrupt.set_idt_gate(0x21, (uint64_t)&keyboard_handler_asm);
-	my.interrupt.set_idt_gate(0x0D, (uint64_t)&isr_gp_handler_asm);
-	my.init.IDT();
+	pic_remap();
+	set_idt_gate(0x21, (uint64_t)&keyboard_handler_asm);
+	set_idt_gate(0x0D, (uint64_t)&isr_gp_handler_asm);
+	init_idt();
 	__asm__ __volatile__("sti");
-	
-
-	my.init.var();
+	init_var();
 	var.isQEMU = is_qemu;
-	my.print.outb("[ OK ] Variable initialiation\r\n");
+	clear();
+	init_keyboard();
 
-	my.function.clear();
-	my.print.outb("[ OK ] Graphic Test\n\r");
+	clear();
+	print("[ OK ] Main\n");
+	print("[ OK ] Params\n");
+	print("\tUEFI version: %x\n", var.params->UEFI_Version);
+	print("\tBootloader version: %x %x\n", var.params->Bootloader_MajorVersion, var.params->Bootloader_MinorVersion);
+	print("[ OK ] Function initialiation\n");
+	print("[ OK ] Create GDT\n");
+	print("[ OK ] Variable initialiation\n");
+	print("[ OK ] Graphic Test\r");
+	print("[ OK ] Keyboard init \n");
+	print("[ OK ] Can Start\r");
 
-	my.init.keyboard();
-	my.print.outb("[ OK ] Can Start\n\r");
-
-	my.function.clear();
-	my.screen.convert("all", "0");
-	my.print.outb("[ OK ] Can Start\n\r");
+	convert_cursor("all", "0");
 	int ac = 0;
 	int SHIFT = 0;
 	while (1)
 	{
-		// my.shell();
+		screen_analyze();
+		// main_shell();
 		// print_cursor();
-		my.ps2.read_keyboard();
-		my.function.time();
+		read_keyboard();
+		time();
 		if (var.params->BootTime.Second != var.time.second)
 		{
-			my.init.time();
-			my.screen.convert("all", "0");
-			my.print.basic("%d - %d - %d %d:%d.%d", var.time.day, var.time.month, var.time.year, var.time.hour, var.time.minute, var.time.second);
-			my.screen.analyse();
+			init_time();
+			convert_cursor("all", "0");
+			print("%d - %d - %d %d:%d.%d", var.time.day, var.time.month, var.time.year, var.time.hour, var.time.minute, var.time.second);
 		}
 
 		// Thirt step: action var special keys
 		if (var.key.ENTER.value == 1)
 		{
-			my.print.basic("\n");
+			print("\n");
 			var.key.ENTER.value = 0;
 			ac = 1;
 		}
@@ -168,7 +181,7 @@ int main(struct LOADER_PARAMS *params)
 	
 		if (var.key.DELET.value == 1)
 		{
-			my.print.basic("\b");
+			print("\b");
 			ac = 1;
 		}
 		
@@ -189,17 +202,12 @@ int main(struct LOADER_PARAMS *params)
 	
 			if (ascii != 0)
 			{
-				my.print.basic("%c", ascii);
+				print("%c", ascii);
 			}
 		}
+		break;
 	}
-	my.function.free(var.screen.VB.character);
-	my.function.free(var.screen.VB.fg_color);
-	my.function.free(var.screen.VB.bg_color);
-	my.function.free(var.screen.VB.bold);
-	my.function.free(var.screen.VB.italic);
-	my.function.free(var.screen.VB.underline);
-	my.function.free(var.screen.VB.line);
+	main_shutdown();
 
     return 0;
 }
